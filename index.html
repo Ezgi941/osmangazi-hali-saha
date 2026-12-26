@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Osmangazi Halı Saha</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-title">Osmangazi Halı Saha</span>
+                <span class="brand-sub">17:00 – 01:00 · 2 Saha</span>
+            </div>
+            <nav class="nav">
+                <button type="button" class="nav-btn active" data-view="home">Ana Sayfa</button>
+                <button type="button" class="nav-btn" data-view="booking">Randevu Al</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ANA SAYFA GÖRÜNÜMÜ -->
+    <main id="homeView" class="container view active">
+        <section class="hero">
+            <div class="hero-tag">Kenan Bey İşletmesi · Çakışmasız Randevu</div>
+            <h1>İki sahalı tesiste saatlik rezervasyonu tek ekrandan yönetin.</h1>
+            <p>
+                Telefonla arayan takımlara anında boş saati gösterin; aynı gün, saat ve saha
+                üçlüsüne ikinci kaydı sistem otomatik engellesin.
+            </p>
+            <div class="hero-actions">
+                <button type="button" id="heroRandevuBtn" class="btn-primary">Randevu Al</button>
+                <span class="hero-note">Hafta içi 1.800 TL · Hafta sonu 2.200 TL</span>
+            </div>
+        </section>
+
+        <section class="info-grid">
+            <article class="info-card">
+                <h2>Saha 1 &amp; Saha 2</h2>
+                <p>Akşam 17:00 ile 01:00 arasında 8 adet 1 saatlik dilim. Tıklamalı doluluk matrisi.</p>
+            </article>
+            <article class="info-card">
+                <h2>Tek Anahtar Koruması</h2>
+                <p><code>tarih|saat|saha</code> birleşik anahtarı çakışan kaydı anında reddeder.</p>
+            </article>
+            <article class="info-card">
+                <h2>Hızlı Telefon Akışı</h2>
+                <p>Boş kutuya tıklayınca tarih, saat ve saha forma otomatik dolar; uyarı formda çıkar.</p>
+            </article>
+        </section>
+    </main>
+
+    <!-- RANDEVU TAKVİMİ VE ALMA EKRANI -->
+    <main id="bookingView" class="container view">
+        <div class="page-head">
+            <div>
+                <h2>Randevu Takvimi ve Kayıt</h2>
+                <p>Boş saate tıklayarak formu doldurabilir veya doğrudan alttan kayıt açabilirsiniz.</p>
+            </div>
+            <button type="button" class="btn-ghost" data-view="home">← Ana Sayfa</button>
+        </div>
+
+        <section class="controls">
+            <div class="date-box">
+                <label for="tarihSec">Tarih</label>
+                <input type="date" id="tarihSec">
+                <span id="fiyatBilgi" class="badge">Hafta içi: 1.800 TL</span>
+            </div>
+            <span id="dolulukOzet" class="ozet-badge">2 / 16 Dolu · 14 Boş</span>
+            <div class="legend">
+                <span><i class="dot bos"></i> Boş</span>
+                <span><i class="dot dolu"></i> Dolu</span>
+            </div>
+        </section>
+
+        <div class="workspace">
+            <!-- Sol: Günlük Doluluk Tablosu -->
+            <section class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Saat</th>
+                            <th>Saha 1</th>
+                            <th>Saha 2</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dolulukTablosu"></tbody>
+                </table>
+            </section>
+
+            <!-- Sağ: Yapışkan (Sticky) Rezervasyon Formu + Yerinde Uyarı -->
+            <aside class="form-card">
+                <h3>Rezervasyon Oluştur</h3>
+                <form id="rezervasyonForm">
+                    <div class="form-group">
+                        <label for="formTarih">Tarih</label>
+                        <input type="date" id="formTarih" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="formSaat">Saat Dilimi</label>
+                            <select id="formSaat" required>
+                                <option value="17:00">17:00 – 18:00</option>
+                                <option value="18:00">18:00 – 19:00</option>
+                                <option value="19:00">19:00 – 20:00</option>
+                                <option value="20:00">20:00 – 21:00</option>
+                                <option value="21:00">21:00 – 22:00</option>
+                                <option value="22:00">22:00 – 23:00</option>
+                                <option value="23:00">23:00 – 00:00</option>
+                                <option value="00:00">00:00 – 01:00</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="formSaha">Saha</label>
+                            <select id="formSaha" required>
+                                <option value="1">Saha 1</option>
+                                <option value="2">Saha 2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="formTakim">Takım Adı</label>
+                        <input type="text" id="formTakim" placeholder="Örn: Kampüs FC" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="formTelefon">Telefon</label>
+                        <input type="tel" id="formTelefon" placeholder="0532 xxx xx xx" required>
+                    </div>
+
+                    <div class="form-footer">
+                        <span id="formUcret">Ücret: 1.800 TL</span>
+                        <button type="submit" class="btn-primary">Kaydet</button>
+                    </div>
+
+                    <!-- Uyarı artık sayfa başında değil, doğrudan formun içinde -->
+                    <div id="formMesaj" class="form-mesaj gizli" role="alert"></div>
+                </form>
+            </aside>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -16,7 +16,6 @@
             <nav class="nav">
                 <button type="button" class="nav-btn active" data-view="home">Ana Sayfa</button>
                 <button type="button" class="nav-btn" data-view="booking">Randevu Al</button>
-                <button type="button" id="temaBtn" class="nav-btn" aria-label="Tema değiştir">Koyu Tema</button>
             </nav>
         </div>
     </header>
@@ -38,7 +37,7 @@
 
         <section class="info-grid">
             <article class="info-card">
-                <h2>Saha 1 & Saha 2</h2>
+                <h2>Saha 1 &amp; Saha 2</h2>
                 <p>Akşam 17:00 ile 01:00 arasında 8 adet 1 saatlik dilim. Tıklamalı doluluk matrisi.</p>
             </article>
             <article class="info-card">
@@ -59,11 +58,7 @@
                 <h2>Randevu Takvimi ve Kayıt</h2>
                 <p>Boş saate tıklayarak formu doldurabilir veya doğrudan alttan kayıt açabilirsiniz.</p>
             </div>
-            <div class="head-actions">
-                <button type="button" id="disaAktarBtn" class="btn-ghost">JSON İndir</button>
-                <button type="button" id="sifirlaBtn" class="btn-ghost">Örneğe Dön</button>
-                <button type="button" class="btn-ghost" data-view="home">← Ana Sayfa</button>
-            </div>
+            <button type="button" class="btn-ghost" data-view="home">← Ana Sayfa</button>
         </div>
 
         <section class="controls">
@@ -72,18 +67,7 @@
                 <input type="date" id="tarihSec">
                 <span id="fiyatBilgi" class="badge">Hafta içi: 1.800 TL</span>
             </div>
-            <div class="filter-box">
-                <input type="search" id="aramaInput" placeholder="Takım veya telefon ara...">
-                <select id="sahaFiltre" aria-label="Saha filtresi">
-                    <option value="all">Tüm Sahalar</option>
-                    <option value="1">Saha 1</option>
-                    <option value="2">Saha 2</option>
-                </select>
-            </div>
-            <div class="stats-box">
-                <span id="dolulukOzet" class="ozet-badge">2 / 16 Dolu · 14 Boş</span>
-                <span id="ciroOzet" class="ciro-badge">Günlük Ciro: 0 TL</span>
-            </div>
+            <span id="dolulukOzet" class="ozet-badge">2 / 16 Dolu · 14 Boş</span>
             <div class="legend">
                 <span><i class="dot bos"></i> Boş</span>
                 <span><i class="dot dolu"></i> Dolu</span>
@@ -97,8 +81,8 @@
                     <thead>
                         <tr>
                             <th>Saat</th>
-                            <th data-col="1">Saha 1</th>
-                            <th data-col="2">Saha 2</th>
+                            <th>Saha 1</th>
+                            <th>Saha 2</th>
                         </tr>
                     </thead>
                     <tbody id="dolulukTablosu"></tbody>
@@ -139,18 +123,9 @@
                         <label for="formTakim">Takım Adı</label>
                         <input type="text" id="formTakim" placeholder="Örn: Kampüs FC" required>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="formTelefon">Telefon</label>
-                            <input type="tel" id="formTelefon" placeholder="0532 xxx xx xx" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="formOdeme">Ödeme</label>
-                            <select id="formOdeme">
-                                <option value="Kapora">Kapora</option>
-                                <option value="Ödendi">Ödendi</option>
-                            </select>
-                        </div>
+                    <div class="form-group">
+                        <label for="formTelefon">Telefon</label>
+                        <input type="tel" id="formTelefon" placeholder="0532 xxx xx xx" required>
                     </div>
 
                     <div class="form-footer">
@@ -158,6 +133,7 @@
                         <button type="submit" class="btn-primary">Kaydet</button>
                     </div>
 
+                    <!-- Uyarı artık sayfa başında değil, doğrudan formun içinde -->
                     <div id="formMesaj" class="form-mesaj gizli" role="alert"></div>
                 </form>
             </aside>

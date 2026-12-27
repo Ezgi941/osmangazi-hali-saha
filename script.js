@@ -1,720 +1,927 @@
-const SAATLER = [
-    { baslangic: "17:00", etiket: "17:00 – 18:00" },
-    { baslangic: "18:00", etiket: "18:00 – 19:00" },
-    { baslangic: "19:00", etiket: "19:00 – 20:00" },
-    { baslangic: "20:00", etiket: "20:00 – 21:00" },
-    { baslangic: "21:00", etiket: "21:00 – 22:00" },
-    { baslangic: "22:00", etiket: "22:00 – 23:00" },
-    { baslangic: "23:00", etiket: "23:00 – 00:00" },
-    { baslangic: "00:00", etiket: "00:00 – 01:00" }
-];
+document.addEventListener("DOMContentLoaded", function () {
 
-const STORAGE_KEY = "osmangazi_rezervasyon";
-const TEMA_KEY = "osmangazi_tema";
+    // =========================
+    // GENEL AYARLAR
+    // =========================
 
-const $ = id => document.getElementById(id);
+    const STORAGE_KEY = "osmangazi_rezervasyon";
 
-const anahtarOlustur = (tarih, saat, saha) =>
-    `${tarih}|${saat}|${saha}`;
+    const $ = id => document.getElementById(id);
 
-// TARİH VE PARA YARDIMCILARI
+    const slots = [
+        "17:00 - 18:00",
+        "18:00 - 19:00",
+        "19:00 - 20:00",
+        "20:00 - 21:00",
+        "21:00 - 22:00",
+        "22:00 - 23:00",
+        "23:00 - 00:00",
+        "00:00 - 01:00"
+    ];
 
-function tarihFormatla(tarih) {
-    const yil = tarih.getFullYear();
-    const ay = String(tarih.getMonth() + 1).padStart(2, "0");
-    const gun = String(tarih.getDate()).padStart(2, "0");
+    let editId = null;
+    let reservations = [];
 
-    return `${yil}-${ay}-${gun}`;
-}
+    try {
+        const saved = JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "[]"
+        );
 
-function bugunTarihi() {
-    return tarihFormatla(new Date());
-}
-
-function tarihOku(tarih) {
-    return new Date(tarih + "T12:00:00");
-}
-
-function paraFormatla(tutar) {
-    return Number(tutar).toLocaleString("tr-TR") + " TL";
-}
-
-function ucretHesapla(tarihStr) {
-    const gun = tarihOku(tarihStr).getDay();
-    const haftaSonu = gun === 0 || gun === 6;
-
-    return {
-        ucret: haftaSonu ? 2200 : 1800,
-        etiket: haftaSonu
-            ? "Hafta sonu: 2.200 TL"
-            : "Hafta içi: 1.800 TL"
-    };
-}
-
-// ESKİ KAYITLARI KORU
-
-function kayitlariYukle() {
-    const veri = localStorage.getItem(STORAGE_KEY);
-
-    if (veri === null) {
-        return {};
+        if (Array.isArray(saved)) {
+            reservations = saved;
+        }
+    } catch (error) {
+        console.error("Kayıtlar okunamadı:", error);
     }
 
-    const sonuc = JSON.parse(veri);
+    // =========================
+    // KOYU TEMA SİSTEMİ
+    // =========================
 
-    if (!sonuc || typeof sonuc !== "object" ||
-        Array.isArray(sonuc)) {
-        throw new Error("Rezervasyon verisi geçersiz.");
+    const themeButton = $("themeToggle");
+
+    function applyTheme(isDark) {
+
+        document.documentElement.classList.toggle(
+            "dark-theme", isDark
+        );
+
+        themeButton.textContent = isDark
+            ? "☀️ Açık Tema"
+            : "🌙 Koyu Tema";
+
+        themeButton.setAttribute(
+            "aria-pressed", String(isDark)
+        );
+
     }
 
-    return sonuc;
-}
-
-let rezervasyonlar = {};
-let duzenlenenAnahtar = null;
-let depolamaHatasi = false;
-
-try {
-    rezervasyonlar = kayitlariYukle();
-} catch (hata) {
-    depolamaHatasi = true;
-    alert(
-        "Kayıtlar okunamadı. Verilerin korunması için " +
-        "yeni kayıt işlemleri durduruldu."
-    );
-}
-
-// ÖDEME HESAPLAMALARI
-
-function alinanOdeme(kayit) {
-    const ucret = Number(kayit.ucret) || 0;
-
-    // Eski kayıtlarda ödeme bilgisi yoksa
-    // henüz ödeme alınmamış kabul edilir.
-    return Math.min(
-        ucret,
-        Math.max(0, Number(kayit.odeme) || 0)
-    );
-}
-
-function kalanBorc(kayit) {
-    return Math.max(
-        0,
-        Number(kayit.ucret) - alinanOdeme(kayit)
-    );
-}
-
-function odemeDurumu(kayit) {
-    const odeme = alinanOdeme(kayit);
-
-    if (kalanBorc(kayit) === 0) {
-        return "odendi";
-    }
-
-    return odeme > 0 ? "kapora" : "odenmedi";
-}
-
-function odemeEtiketi(kayit) {
-    const durum = odemeDurumu(kayit);
-
-    if (durum === "odendi") return "Ödendi";
-    if (durum === "kapora") return "Kapora alındı";
-
-    return "Ödenmedi";
-}
-
-// SAYFA GEÇİŞLERİ
-
-function sayfaGoster(viewName) {
-    $("homeView").classList.toggle(
-        "active", viewName === "home"
+    applyTheme(
+        document.documentElement.classList.contains(
+            "dark-theme"
+        )
     );
 
-    $("bookingView").classList.toggle(
-        "active", viewName === "booking"
-    );
+    themeButton.addEventListener("click", function () {
 
-    document.querySelectorAll(".nav-btn[data-view]")
-        .forEach(btn => {
-            btn.classList.toggle(
-                "active",
-                btn.dataset.view === viewName
+        const isDark =
+            !document.documentElement.classList.contains(
+                "dark-theme"
             );
-        });
 
-    if (viewName === "booking") {
-        tabloyuCiz();
-    }
+        applyTheme(isDark);
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
+        try {
+            localStorage.setItem(
+                "tema",
+                isDark ? "dark" : "light"
+            );
+        } catch (error) {
+            console.error("Tema kaydedilemedi:", error);
+        }
 
-document.querySelectorAll("[data-view]")
-    .forEach(btn => {
-        btn.addEventListener("click", () => {
-            sayfaGoster(btn.dataset.view);
-        });
     });
 
-$("heroRandevuBtn").addEventListener("click", () => {
-    sayfaGoster("booking");
-});
+    // =========================
+    // YARDIMCI FONKSİYONLAR
+    // =========================
 
-// KOYU TEMA
+    function localDate(date) {
 
-function temaUygula(koyuMu) {
-    document.body.classList.toggle("dark", koyuMu);
+        const year = date.getFullYear();
 
-    $("temaBtn").textContent = koyuMu
-        ? "☀️ Açık Tema"
-        : "🌙 Koyu Tema";
-}
+        const month = String(
+            date.getMonth() + 1
+        ).padStart(2, "0");
 
-temaUygula(localStorage.getItem(TEMA_KEY) === "dark");
+        const day = String(
+            date.getDate()
+        ).padStart(2, "0");
 
-$("temaBtn").addEventListener("click", () => {
-    const koyuMu = !document.body.classList.contains("dark");
+        return `${year}-${month}-${day}`;
 
-    temaUygula(koyuMu);
+    }
 
-    localStorage.setItem(
-        TEMA_KEY,
-        koyuMu ? "dark" : "light"
+    function today() {
+        return localDate(new Date());
+    }
+
+    function formatDate(date) {
+
+        if (!date) return "-";
+
+        const parts = date.split("-");
+
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+
+    }
+
+    function money(amount) {
+
+        return Number(amount || 0)
+            .toLocaleString("tr-TR") + " TL";
+
+    }
+
+    function saveData() {
+
+        try {
+
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(reservations)
+            );
+
+            return true;
+
+        } catch (error) {
+
+            alert("Kayıtlar tarayıcıya kaydedilemedi.");
+
+            console.error(error);
+
+            return false;
+
+        }
+
+    }
+
+    function createId() {
+
+        return Date.now().toString(36) +
+            Math.random().toString(36).slice(2, 9);
+
+    }
+
+    function escapeHTML(value) {
+
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+
+    }
+
+    // =========================
+    // FİYAT SİSTEMİ
+    // =========================
+
+    function calculatePrice(date) {
+
+        if (!date) return 1800;
+
+        const day = new Date(
+            date + "T12:00:00"
+        ).getDay();
+
+        // Cumartesi ve Pazar
+        if (day === 0 || day === 6) {
+            return 2200;
+        }
+
+        // Hafta içi
+        return 1800;
+
+    }
+
+    function updatePrice() {
+
+        $("price").value =
+            calculatePrice($("date").value);
+
+        updatePaymentStatus();
+
+    }
+
+    // =========================
+    // ÖDEME DURUMU
+    // =========================
+
+    function updatePaymentStatus() {
+
+        const price = Number($("price").value);
+        const deposit = Number($("deposit").value);
+
+        if (deposit <= 0) {
+
+            $("paymentStatus").value = "unpaid";
+
+        } else if (deposit >= price) {
+
+            $("paymentStatus").value = "paid";
+
+        } else {
+
+            $("paymentStatus").value = "partial";
+
+        }
+
+    }
+
+    $("paymentStatus").addEventListener(
+        "change",
+        function () {
+
+            const status = this.value;
+
+            if (status === "paid") {
+
+                $("deposit").value = $("price").value;
+
+            } else if (status === "unpaid") {
+
+                $("deposit").value = 0;
+
+            } else {
+
+                if (
+                    Number($("deposit").value) <= 0 ||
+                    Number($("deposit").value) >=
+                    Number($("price").value)
+                ) {
+
+                    $("deposit").value = 0;
+
+                    alert(
+                        "Kısmi ödeme için alınan tutarı giriniz."
+                    );
+
+                    $("deposit").focus();
+
+                }
+
+            }
+
+        }
     );
-});
 
-// FORM ELEMANLARI
-
-const tarihSec = $("tarihSec");
-const form = $("rezervasyonForm");
-const formTarih = $("formTarih");
-const formSaat = $("formSaat");
-const formSaha = $("formSaha");
-const formTakim = $("formTakim");
-const formTelefon = $("formTelefon");
-const formOdeme = $("formOdeme");
-const formMesaj = $("formMesaj");
-const dolulukTablosu = $("dolulukTablosu");
-
-function formMesajGoster(metin, tip) {
-    formMesaj.textContent = metin;
-    formMesaj.className = `form-mesaj ${tip}`;
-}
-
-function formMesajGizle() {
-    formMesaj.className = "form-mesaj gizli";
-}
-
-function formUcretGuncelle() {
-    if (!formTarih.value) return;
-
-    const anahtar = anahtarOlustur(
-        formTarih.value,
-        formSaat.value,
-        formSaha.value
+    $("deposit").addEventListener(
+        "input", updatePaymentStatus
     );
 
-    const eskiKayit = rezervasyonlar[duzenlenenAnahtar];
-
-    const ucret = eskiKayit && anahtar === duzenlenenAnahtar
-        ? Number(eskiKayit.ucret)
-        : ucretHesapla(formTarih.value).ucret;
-
-    const odeme = Number(formOdeme.value) || 0;
-
-    $("formUcret").textContent =
-        `Ücret: ${paraFormatla(ucret)}`;
-
-    $("formKalan").textContent =
-        `Kalan: ${paraFormatla(Math.max(0, ucret - odeme))}`;
-
-    formOdeme.max = String(ucret);
-
-    return ucret;
-}
-
-// GÜNLÜK VE HAFTALIK İSTATİSTİKLER
-
-function istatistikleriGuncelle() {
-    const seciliTarih = tarihSec.value;
-
-    const gunlukKayitlar = Object.entries(rezervasyonlar)
-        .filter(([anahtar]) => anahtar.split("|")[0] === seciliTarih)
-        .map(([, kayit]) => kayit);
-
-    const ciro = gunlukKayitlar.reduce(
-        (toplam, kayit) => toplam + Number(kayit.ucret), 0
+    $("price").addEventListener(
+        "input", updatePaymentStatus
     );
 
-    const tahsilat = gunlukKayitlar.reduce(
-        (toplam, kayit) => toplam + alinanOdeme(kayit), 0
+    // =========================
+    // SAATLERİ OLUŞTUR
+    // =========================
+
+    slots.forEach(slot => {
+
+        const option = document.createElement("option");
+
+        option.value = slot;
+        option.textContent = slot;
+
+        $("time").appendChild(option);
+
+    });
+
+    $("date").value = today();
+    $("calendarDate").value = today();
+
+    updatePrice();
+
+    $("date").addEventListener(
+        "change", updatePrice
     );
 
-    const haftaBaslangic = tarihOku(seciliTarih);
-    const gun = haftaBaslangic.getDay();
+    // =========================
+    // ÇAKIŞMA KONTROLÜ
+    // =========================
 
-    // Pazartesi haftanın ilk günü.
-    haftaBaslangic.setDate(
-        haftaBaslangic.getDate() - ((gun + 6) % 7)
+    function findBooking(date, pitch, time) {
+
+        return reservations.find(r =>
+            r.date === date &&
+            String(r.pitch) === String(pitch) &&
+            r.time === time
+        );
+
+    }
+
+    // =========================
+    // REZERVASYON KAYDET
+    // =========================
+
+    $("reservationForm").addEventListener(
+        "submit",
+        function (event) {
+
+            event.preventDefault();
+
+            const price = Number($("price").value);
+            const deposit = Number($("deposit").value);
+
+            const reservation = {
+
+                id: editId || createId(),
+
+                customerName:
+                    $("customerName").value.trim(),
+
+                phone:
+                    $("phone").value.trim(),
+
+                date:
+                    $("date").value,
+
+                pitch:
+                    $("pitch").value,
+
+                time:
+                    $("time").value,
+
+                price: price,
+
+                deposit: deposit,
+
+                paymentStatus:
+                    $("paymentStatus").value,
+
+                note:
+                    $("note").value.trim()
+
+            };
+
+            if (!reservation.customerName) {
+
+                alert("Müşteri adını giriniz.");
+
+                return;
+
+            }
+
+            if (
+                deposit < 0 ||
+                price < 0 ||
+                deposit > price
+            ) {
+
+                alert(
+                    "Ödenen tutar rezervasyon ücretinden fazla olamaz."
+                );
+
+                return;
+
+            }
+
+            const conflict = reservations.some(r =>
+
+                r.date === reservation.date &&
+
+                String(r.pitch) ===
+                String(reservation.pitch) &&
+
+                r.time === reservation.time &&
+
+                r.id !== editId
+
+            );
+
+            if (conflict) {
+
+                alert(
+                    "Bu saha ve saat için zaten rezervasyon var!"
+                );
+
+                return;
+
+            }
+
+            const previous = reservations.slice();
+
+            if (editId) {
+
+                reservations = reservations.map(r =>
+                    r.id === editId ? reservation : r
+                );
+
+            } else {
+
+                reservations.push(reservation);
+
+            }
+
+            if (!saveData()) {
+
+                reservations = previous;
+
+                return;
+
+            }
+
+            $("calendarDate").value = reservation.date;
+
+            resetForm();
+
+            renderAll();
+
+            alert("Rezervasyon başarıyla kaydedildi!");
+
+        }
     );
 
-    const haftaBitis = new Date(haftaBaslangic);
-    haftaBitis.setDate(haftaBitis.getDate() + 7);
+    // =========================
+    // FORM SIFIRLA
+    // =========================
 
-    const baslangic = tarihFormatla(haftaBaslangic);
-    const bitis = tarihFormatla(haftaBitis);
+    function resetForm() {
 
-    const haftalikCiro = Object.entries(rezervasyonlar)
-        .filter(([anahtar]) => {
-            const tarih = anahtar.split("|")[0];
-            return tarih >= baslangic && tarih < bitis;
-        })
-        .reduce(
-            (toplam, [, kayit]) => toplam + Number(kayit.ucret),
+        editId = null;
+
+        $("reservationForm").reset();
+
+        $("date").value = $("calendarDate").value || today();
+
+        $("formTitle").textContent =
+            "➕ Yeni Rezervasyon";
+
+        $("saveButton").textContent =
+            "Rezervasyonu Kaydet";
+
+        $("cancelEdit").hidden = true;
+
+        updatePrice();
+
+    }
+
+    $("cancelEdit").addEventListener(
+        "click", resetForm
+    );
+
+    // =========================
+    // REZERVASYON DÜZENLE
+    // =========================
+
+    function editReservation(id) {
+
+        const r = reservations.find(
+            item => item.id === id
+        );
+
+        if (!r) return;
+
+        editId = r.id;
+
+        $("customerName").value = r.customerName;
+        $("phone").value = r.phone;
+        $("date").value = r.date;
+        $("pitch").value = String(r.pitch);
+        $("time").value = r.time;
+        $("price").value = r.price;
+        $("deposit").value = r.deposit;
+        $("paymentStatus").value = r.paymentStatus;
+        $("note").value = r.note || "";
+
+        $("formTitle").textContent =
+            "✏️ Rezervasyon Düzenle";
+
+        $("saveButton").textContent =
+            "Değişiklikleri Kaydet";
+
+        $("cancelEdit").hidden = false;
+
+        $("formTitle").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+    }
+
+    // =========================
+    // REZERVASYON SİL
+    // =========================
+
+    function deleteReservation(id) {
+
+        const r = reservations.find(
+            item => item.id === id
+        );
+
+        if (!r) return;
+
+        const approved = confirm(
+            r.customerName +
+            " isimli müşterinin rezervasyonu iptal edilsin mi?"
+        );
+
+        if (!approved) return;
+
+        const previous = reservations.slice();
+
+        reservations = reservations.filter(
+            item => item.id !== id
+        );
+
+        if (!saveData()) {
+
+            reservations = previous;
+
+            return;
+
+        }
+
+        if (editId === id) {
+            resetForm();
+        }
+
+        renderAll();
+
+    }
+
+    // =========================
+    // ÖDEME ETİKETLERİ
+    // =========================
+
+    function paymentBadge(status) {
+
+        if (status === "paid") {
+
+            return '<span class="badge badge-success">Ödendi</span>';
+
+        }
+
+        if (status === "partial") {
+
+            return '<span class="badge badge-warning">Kısmi Ödendi</span>';
+
+        }
+
+        return '<span class="badge badge-danger">Ödenmedi</span>';
+
+    }
+
+    // =========================
+    // REZERVASYON LİSTESİ
+    // =========================
+
+    function renderReservations() {
+
+        const search = $("search").value
+            .trim()
+            .toLocaleLowerCase("tr-TR");
+
+        const filter = $("filterPayment").value;
+
+        const filtered = reservations.filter(r => {
+
+            const name = String(r.customerName || "")
+                .toLocaleLowerCase("tr-TR");
+
+            const phone = String(r.phone || "");
+
+            const matchesSearch =
+                name.includes(search) ||
+                phone.includes(search);
+
+            const matchesPayment =
+                filter === "all" ||
+                r.paymentStatus === filter;
+
+            return matchesSearch && matchesPayment;
+
+        });
+
+        filtered.sort((a, b) => {
+
+            return (
+                String(a.date).localeCompare(String(b.date)) ||
+                slots.indexOf(a.time) - slots.indexOf(b.time)
+            );
+
+        });
+
+        const tbody = $("reservationList");
+
+        tbody.innerHTML = "";
+
+        if (filtered.length === 0) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="10">
+                        Rezervasyon bulunamadı.
+                    </td>
+                </tr>
+            `;
+
+            return;
+
+        }
+
+        filtered.forEach(r => {
+
+            const tr = document.createElement("tr");
+
+            tr.innerHTML = `
+
+                <td>${escapeHTML(r.customerName)}</td>
+
+                <td>${escapeHTML(r.phone)}</td>
+
+                <td>${formatDate(r.date)}</td>
+
+                <td>${escapeHTML(r.pitch)}. Saha</td>
+
+                <td>${escapeHTML(r.time)}</td>
+
+                <td>${money(r.price)}</td>
+
+                <td>${money(r.deposit)}</td>
+
+                <td>${paymentBadge(r.paymentStatus)}</td>
+
+                <td>${escapeHTML(r.note || "-")}</td>
+
+                <td>
+                    <div class="action-group"></div>
+                </td>
+
+            `;
+
+            const actions = tr.querySelector(".action-group");
+
+            const editButton = document.createElement("button");
+
+            editButton.type = "button";
+
+            editButton.className = "btn-edit btn-small";
+
+            editButton.textContent = "Düzenle";
+
+            editButton.addEventListener("click", () => {
+                editReservation(r.id);
+            });
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+
+            deleteButton.className = "btn-danger btn-small";
+
+            deleteButton.textContent = "İptal";
+
+            deleteButton.addEventListener("click", () => {
+                deleteReservation(r.id);
+            });
+
+            actions.appendChild(editButton);
+
+            actions.appendChild(deleteButton);
+
+            tbody.appendChild(tr);
+
+        });
+
+    }
+
+    // =========================
+    // GÜNLÜK TAKVİM
+    // =========================
+
+    function renderCalendar() {
+
+        const date = $("calendarDate").value;
+
+        const tbody = $("calendarBody");
+
+        tbody.innerHTML = "";
+
+        slots.forEach(slot => {
+
+            const tr = document.createElement("tr");
+
+            const timeCell = document.createElement("td");
+
+            timeCell.textContent = slot;
+
+            tr.appendChild(timeCell);
+
+            for (let pitch = 1; pitch <= 2; pitch++) {
+
+                const td = document.createElement("td");
+
+                const booking = findBooking(
+                    date,
+                    pitch,
+                    slot
+                );
+
+                if (booking) {
+
+                    const div = document.createElement("div");
+
+                    div.className = "slot-busy";
+
+                    div.textContent =
+                        "Dolu - " + booking.customerName;
+
+                    td.appendChild(div);
+
+                } else {
+
+                    const button = document.createElement("button");
+
+                    button.type = "button";
+
+                    button.className = "slot-free";
+
+                    button.textContent = "Boş +";
+
+                    button.addEventListener("click", () => {
+
+                        resetForm();
+
+                        $("date").value = date;
+
+                        $("pitch").value = String(pitch);
+
+                        $("time").value = slot;
+
+                        updatePrice();
+
+                        $("formTitle").scrollIntoView({
+                            behavior: "smooth",
+                            block: "start"
+                        });
+
+                        $("customerName").focus();
+
+                    });
+
+                    td.appendChild(button);
+
+                }
+
+                tr.appendChild(td);
+
+            }
+
+            tbody.appendChild(tr);
+
+        });
+
+    }
+
+    // =========================
+    // HAFTANIN TARİHLERİ
+    // =========================
+
+    function getWeekRange(dateString) {
+
+        const date = new Date(
+            dateString + "T12:00:00"
+        );
+
+        const day = date.getDay();
+
+        const diff = day === 0 ? -6 : 1 - day;
+
+        const monday = new Date(date);
+
+        monday.setDate(
+            date.getDate() + diff
+        );
+
+        const sunday = new Date(monday);
+
+        sunday.setDate(
+            monday.getDate() + 6
+        );
+
+        return {
+            start: localDate(monday),
+            end: localDate(sunday)
+        };
+
+    }
+
+    // =========================
+    // İSTATİSTİKLER
+    // =========================
+
+    function renderStats() {
+
+        const date = $("calendarDate").value || today();
+
+        const week = getWeekRange(date);
+
+        const daily = reservations.filter(
+            r => r.date === date
+        );
+
+        const weekly = reservations.filter(
+            r => r.date >= week.start &&
+                 r.date <= week.end
+        );
+
+        const dailyRevenue = daily.reduce(
+            (sum, r) => sum + Number(r.price || 0),
             0
         );
 
-    const dolu = gunlukKayitlar.length;
-    const toplam = SAATLER.length * 2;
-
-    $("statDoluluk").textContent = `${dolu} / ${toplam}`;
-    $("statCiro").textContent = paraFormatla(ciro);
-    $("statTahsilat").textContent = paraFormatla(tahsilat);
-    $("statBorc").textContent = paraFormatla(ciro - tahsilat);
-    $("statHafta").textContent = paraFormatla(haftalikCiro);
-
-    $("statOran").textContent =
-        `%${Math.round(dolu / toplam * 100)}`;
-
-    $("dolulukOzet").textContent =
-        `${dolu} / ${toplam} Dolu · ${toplam - dolu} Boş`;
-}
-
-// KAYDETME
-
-function kaydetVeYenile(yeniVeri) {
-    if (depolamaHatasi) {
-        formMesajGoster(
-            "Depolama hatası nedeniyle işlem yapılamıyor.",
-            "hata"
+        const weeklyRevenue = weekly.reduce(
+            (sum, r) => sum + Number(r.price || 0),
+            0
         );
-        return false;
+
+        const collected = daily.reduce(
+            (sum, r) => sum + Number(r.deposit || 0),
+            0
+        );
+
+        const remaining = dailyRevenue - collected;
+
+        // 2 saha x 8 saat = 16 rezervasyon
+
+        const capacity = 2 * slots.length;
+
+        const occupancy = Math.round(
+            daily.length / capacity * 100
+        );
+
+        $("dailyCount").textContent =
+            daily.length + " / " + capacity;
+
+        $("dailyRevenue").textContent =
+            money(dailyRevenue);
+
+        $("weeklyRevenue").textContent =
+            money(weeklyRevenue);
+
+        $("occupancy").textContent =
+            "%" + occupancy;
+
+        $("collected").textContent =
+            money(collected);
+
+        $("remaining").textContent =
+            money(remaining);
+
     }
 
-    try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(yeniVeri)
-        );
+    // =========================
+    // BUGÜN BUTONU
+    // =========================
 
-        rezervasyonlar = yeniVeri;
-        tabloyuCiz();
-        return true;
+    $("todayButton").addEventListener(
+        "click",
+        function () {
 
-    } catch (hata) {
-        formMesajGoster(
-            "Kayıt yapılamadı. Tarayıcı depolamasını kontrol et.",
-            "hata"
-        );
-        return false;
-    }
-}
+            $("calendarDate").value = today();
 
-// GÜVENLİ METİN ELEMANI
+            $("date").value = today();
 
-function metinElemani(etiket, sinif, metin) {
-    const el = document.createElement(etiket);
-    el.className = sinif;
-    el.textContent = metin;
-    return el;
-}
+            updatePrice();
 
-function butonOlustur(metin, sinif, islem) {
-    const btn = document.createElement("button");
+            renderAll();
 
-    btn.type = "button";
-    btn.className = sinif;
-    btn.textContent = metin;
-    btn.addEventListener("click", islem);
-
-    return btn;
-}
-
-// BOŞ SAAT SEÇME
-
-function bosSaatSec(tarih, saat, saha) {
-    duzenlemeSifirla();
-
-    formTarih.value = tarih;
-    formSaat.value = saat;
-    formSaha.value = String(saha);
-
-    formUcretGuncelle();
-
-    formMesajGoster(
-        `${tarih} · ${saat} · Saha ${saha} seçildi.`,
-        "basari"
+        }
     );
 
-    formTakim.focus();
+    $("calendarDate").addEventListener(
+        "change",
+        function () {
 
-    if (window.innerWidth <= 900) {
-        document.querySelector(".form-card")
-            .scrollIntoView({ behavior: "smooth" });
-    }
-}
-
-// REZERVASYON DÜZENLEME
-
-function rezervasyonDuzenle(anahtar) {
-    const kayit = rezervasyonlar[anahtar];
-    if (!kayit) return;
-
-    const [tarih, saat, saha] = anahtar.split("|");
-
-    duzenlenenAnahtar = anahtar;
-
-    formTarih.value = tarih;
-    formSaat.value = saat;
-    formSaha.value = saha;
-    formTakim.value = kayit.takim;
-    formTelefon.value = kayit.telefon;
-    formOdeme.value = alinanOdeme(kayit);
-
-    $("formBaslik").textContent = "Rezervasyonu Düzenle";
-    $("kaydetBtn").textContent = "Güncelle";
-    $("duzenlemeVazgec").classList.remove("gizli");
-
-    formUcretGuncelle();
-    formMesajGoster("Düzenleme modu açık.", "basari");
-
-    formTakim.focus();
-
-    document.querySelector(".form-card")
-        .scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-
-function duzenlemeSifirla() {
-    duzenlenenAnahtar = null;
-
-    form.reset();
-    formTarih.value = tarihSec.value;
-    formOdeme.value = 0;
-
-    $("formBaslik").textContent = "Rezervasyon Oluştur";
-    $("kaydetBtn").textContent = "Kaydet";
-    $("duzenlemeVazgec").classList.add("gizli");
-
-    formMesajGizle();
-    formUcretGuncelle();
-}
-
-$("duzenlemeVazgec").addEventListener("click", () => {
-    duzenlemeSifirla();
-});
-
-// REZERVASYON İPTALİ
-
-function rezervasyonSil(anahtar) {
-    const kayit = rezervasyonlar[anahtar];
-    if (!kayit) return;
-
-    if (!confirm(
-        `${kayit.takim} rezervasyonu iptal edilsin mi?`
-    )) return;
-
-    const yeniVeri = { ...rezervasyonlar };
-    delete yeniVeri[anahtar];
-
-    if (kaydetVeYenile(yeniVeri)) {
-        if (duzenlenenAnahtar === anahtar) {
-            duzenlemeSifirla();
-        }
-
-        formMesajGoster(
-            "Rezervasyon iptal edildi.",
-            "basari"
-        );
-    }
-}
-
-// ÖDEME ALMA
-
-function odemeAl(anahtar) {
-    const kayit = rezervasyonlar[anahtar];
-    if (!kayit) return;
-
-    const kalan = kalanBorc(kayit);
-
-    if (kalan <= 0) {
-        formMesajGoster("Ödeme zaten tamamlanmış.", "basari");
-        return;
-    }
-
-    const giris = prompt(
-        `Kalan borç: ${paraFormatla(kalan)}\n` +
-        "Şimdi alınan ödeme tutarını girin:",
-        String(kalan)
-    );
-
-    if (giris === null) return;
-
-    const tutar = Number(giris.trim().replace(",", "."));
-
-    if (!Number.isFinite(tutar) || tutar <= 0 || tutar > kalan) {
-        formMesajGoster("Geçersiz ödeme tutarı.", "hata");
-        return;
-    }
-
-    const yeniVeri = {
-        ...rezervasyonlar,
-        [anahtar]: {
-            ...kayit,
-            odeme: Math.round((alinanOdeme(kayit) + tutar) * 100) / 100
-        }
-    };
-
-    if (kaydetVeYenile(yeniVeri)) {
-        if (duzenlenenAnahtar === anahtar) {
-            duzenlemeSifirla();
-        }
-
-        formMesajGoster("Ödeme kaydedildi.", "basari");
-    }
-}
-
-// TAKVİMİ ÇİZ
-
-function tabloyuCiz() {
-    const seciliTarih = tarihSec.value;
-    if (!seciliTarih) return;
-
-    $("fiyatBilgi").textContent =
-        ucretHesapla(seciliTarih).etiket;
-
-    dolulukTablosu.replaceChildren();
-
-    const arama = $("arama").value.trim().toLocaleLowerCase("tr-TR");
-    const filtre = $("odemeFiltre").value;
-
-    SAATLER.forEach(saatObj => {
-        const tr = document.createElement("tr");
-
-        const tdSaat = document.createElement("td");
-        tdSaat.textContent = saatObj.etiket;
-        tr.appendChild(tdSaat);
-
-        [1, 2].forEach(saha => {
-            const td = document.createElement("td");
-
-            const anahtar = anahtarOlustur(
-                seciliTarih,
-                saatObj.baslangic,
-                saha
-            );
-
-            const kayit = rezervasyonlar[anahtar];
-
-            if (kayit) {
-                td.className = "slot-dolu";
-
-                const metin =
-                    `${kayit.takim} ${kayit.telefon}`
-                    .toLocaleLowerCase("tr-TR");
-
-                const eslesmedi =
-                    (arama && !metin.includes(arama)) ||
-                    (filtre !== "hepsi" &&
-                        odemeDurumu(kayit) !== filtre);
-
-                if (eslesmedi) {
-                    td.classList.add("slot-eslesmedi");
-                }
-
-                td.appendChild(
-                    metinElemani("span", "takim", kayit.takim)
-                );
-
-                td.appendChild(
-                    metinElemani("span", "tel", kayit.telefon)
-                );
-
-                td.appendChild(
-                    metinElemani(
-                        "span",
-                        "odeme-bilgi",
-                        `${paraFormatla(kayit.ucret)} · ${odemeEtiketi(kayit)}`
-                    )
-                );
-
-                td.appendChild(
-                    metinElemani(
-                        "span",
-                        "odeme-bilgi",
-                        `Kalan: ${paraFormatla(kalanBorc(kayit))}`
-                    )
-                );
-
-                const actions = document.createElement("div");
-                actions.className = "slot-actions";
-
-                actions.appendChild(
-                    butonOlustur(
-                        "Düzenle",
-                        "btn-duzenle",
-                        () => rezervasyonDuzenle(anahtar)
-                    )
-                );
-
-                if (kalanBorc(kayit) > 0) {
-                    actions.appendChild(
-                        butonOlustur(
-                            "Ödeme Al",
-                            "btn-odeme",
-                            () => odemeAl(anahtar)
-                        )
-                    );
-                }
-
-                actions.appendChild(
-                    butonOlustur(
-                        "İptal",
-                        "btn-sil",
-                        () => rezervasyonSil(anahtar)
-                    )
-                );
-
-                td.appendChild(actions);
-
-            } else {
-                td.className = "slot-bos";
-
-                td.appendChild(
-                    butonOlustur(
-                        "Boş · Seç",
-                        "slot-sec",
-                        () => bosSaatSec(
-                            seciliTarih,
-                            saatObj.baslangic,
-                            saha
-                        )
-                    )
-                );
+            if (!this.value) {
+                this.value = today();
             }
 
-            tr.appendChild(td);
-        });
+            renderAll();
 
-        dolulukTablosu.appendChild(tr);
-    });
+        }
+    );
 
-    istatistikleriGuncelle();
-}
+    // =========================
+    // ARAMA VE FİLTRE
+    // =========================
 
-// FORM KAYDETME VE ÇAKIŞMA KONTROLÜ
+    $("search").addEventListener(
+        "input", renderReservations
+    );
 
-form.addEventListener("submit", e => {
-    e.preventDefault();
+    $("filterPayment").addEventListener(
+        "change", renderReservations
+    );
 
-    const tarih = formTarih.value;
-    const saat = formSaat.value;
-    const saha = formSaha.value;
-    const takim = formTakim.value.trim();
-    const telefon = formTelefon.value.trim();
-    const odeme = Number(formOdeme.value);
+    // =========================
+    // TÜM SİSTEMİ GÜNCELLE
+    // =========================
 
-    if (!tarih || !takim || !telefon) {
-        formMesajGoster("Lütfen tüm alanları doldur.", "hata");
-        return;
+    function renderAll() {
+
+        renderCalendar();
+
+        renderReservations();
+
+        renderStats();
+
     }
 
-    const anahtar = anahtarOlustur(tarih, saat, saha);
-    const ucret = formUcretGuncelle();
+    renderAll();
 
-    if (rezervasyonlar[anahtar] &&
-        anahtar !== duzenlenenAnahtar) {
-
-        formMesajGoster(
-            `Çakışma engellendi! Bu saat ` +
-            `${rezervasyonlar[anahtar].takim} adına dolu.`,
-            "hata"
-        );
-
-        return;
-    }
-
-    if (!Number.isFinite(odeme) || odeme < 0 || odeme > ucret) {
-        formMesajGoster("Ödeme tutarı geçersiz.", "hata");
-        return;
-    }
-
-    const yeniVeri = { ...rezervasyonlar };
-    const duzenlemeMi = duzenlenenAnahtar !== null;
-
-    // Tarih, saat veya saha değiştiyse eski anahtarı kaldır.
-    if (duzenlemeMi && duzenlenenAnahtar !== anahtar) {
-        delete yeniVeri[duzenlenenAnahtar];
-    }
-
-    yeniVeri[anahtar] = {
-        takim,
-        telefon,
-        ucret,
-        odeme
-    };
-
-    if (kaydetVeYenile(yeniVeri)) {
-        tarihSec.value = tarih;
-
-        duzenlemeSifirla();
-
-        formTarih.value = tarih;
-        formSaat.value = saat;
-        formSaha.value = saha;
-
-        formUcretGuncelle();
-
-        formMesajGoster(
-            duzenlemeMi
-                ? "Rezervasyon güncellendi."
-                : `Kaydedildi: ${takim} · Saha ${saha} · ${saat}`,
-            "basari"
-        );
-    }
 });
-
-// TARİH DEĞİŞTİRME
-
-tarihSec.addEventListener("change", () => {
-    if (!tarihSec.value) {
-        tarihSec.value = bugunTarihi();
-    }
-
-    duzenlemeSifirla();
-    formTarih.value = tarihSec.value;
-    formUcretGuncelle();
-    tabloyuCiz();
-});
-
-$("bugunBtn").addEventListener("click", () => {
-    tarihSec.value = bugunTarihi();
-    tarihSec.dispatchEvent(new Event("change"));
-});
-
-[formTarih, formSaat, formSaha, formOdeme]
-    .forEach(el => {
-        el.addEventListener("input", formUcretGuncelle);
-    });
-
-// ARAMA VE FİLTRE
-
-$("arama").addEventListener("input", tabloyuCiz);
-$("odemeFiltre").addEventListener("change", tabloyuCiz);
-
-// BAŞLANGIÇ
-
-tarihSec.value = bugunTarihi();
-formTarih.value = bugunTarihi();
-
-formUcretGuncelle();
-tabloyuCiz();

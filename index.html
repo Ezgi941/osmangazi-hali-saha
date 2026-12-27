@@ -3,284 +3,240 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Osmangazi Halı Saha</title>
+    <title>Osmangazi Halı Saha Rezervasyon</title>
     <link rel="stylesheet" href="style.css">
+    <script>
+        try {
+            if (localStorage.getItem("tema") === "dark") {
+                document.documentElement.classList.add("dark-theme");
+            }
+        } catch (e) {}
+    </script>
 </head>
+
 <body>
 
-<header class="topbar">
-    <div class="topbar-inner">
-        <div class="brand">
-            <span class="brand-title">Osmangazi Halı Saha</span>
-            <span class="brand-sub">17:00 – 01:00 · 2 Saha</span>
-        </div>
-
-        <nav class="nav">
-            <button class="nav-btn active" data-view="home">
-                Ana Sayfa
-            </button>
-            <button class="nav-btn" data-view="booking">
-                Randevu Al
-            </button>
-            <button class="nav-btn" id="temaBtn">
-                🌙 Koyu Tema
-            </button>
-        </nav>
+<header class="header">
+    <div>
+        <h1>⚽ Osmangazi Halı Saha</h1>
+        <p>Rezervasyon Yönetim Sistemi</p>
     </div>
+
+    <button id="themeToggle" type="button">
+        🌙 Koyu Tema
+    </button>
 </header>
 
-<!-- ANA SAYFA -->
-<main id="homeView" class="container view active">
-
-    <section class="hero">
-        <div class="hero-tag">
-            Kenan Bey İşletmesi · Çakışmasız Randevu
-        </div>
-
-        <h1>İki sahalı tesiste saatlik rezervasyonu tek ekrandan yönetin.</h1>
-
-        <p>
-            Rezervasyonları, ödemeleri, kaporaları ve saha
-            doluluklarını tek bir panelden takip edin.
-        </p>
-
-        <div class="hero-actions">
-            <button id="heroRandevuBtn" class="btn-primary">
-                Randevu Al
-            </button>
-
-            <span class="hero-note">
-                Hafta içi 1.800 TL · Hafta sonu 2.200 TL
-            </span>
-        </div>
-    </section>
-
-    <section class="info-grid">
-        <article class="info-card">
-            <h2>⚽ Saha 1 & Saha 2</h2>
-            <p>Günde 16 rezervasyon kapasitesi.</p>
-        </article>
-
-        <article class="info-card">
-            <h2>🛡️ Çakışma Koruması</h2>
-            <p>Aynı saha ve saate ikinci rezervasyon engellenir.</p>
-        </article>
-
-        <article class="info-card">
-            <h2>💰 Ödeme Takibi</h2>
-            <p>Kapora, tam ödeme ve kalan borç takibi.</p>
-        </article>
-    </section>
-
-</main>
-
-<!-- RANDEVU EKRANI -->
-<main id="bookingView" class="container view">
-
-    <div class="page-head">
-        <div>
-            <h2>Randevu Yönetim Paneli</h2>
-            <p>Rezervasyonları ve ödemeleri buradan yönetebilirsin.</p>
-        </div>
-
-        <button class="btn-ghost" data-view="home">
-            ← Ana Sayfa
-        </button>
-    </div>
+<main class="container">
 
     <!-- İSTATİSTİKLER -->
     <section class="stats-grid">
 
-        <article class="stat-card">
-            <span>Günlük doluluk</span>
-            <strong id="statDoluluk">0 / 16</strong>
-        </article>
+        <div class="stat-card">
+            <span>Günlük Rezervasyon</span>
+            <strong id="dailyCount">0</strong>
+        </div>
 
-        <article class="stat-card">
-            <span>Günlük ciro</span>
-            <strong id="statCiro">0 TL</strong>
-        </article>
+        <div class="stat-card">
+            <span>Günlük Ciro</span>
+            <strong id="dailyRevenue">0 TL</strong>
+        </div>
 
-        <article class="stat-card">
-            <span>Tahsil edilen</span>
-            <strong id="statTahsilat">0 TL</strong>
-        </article>
+        <div class="stat-card">
+            <span>Haftalık Ciro</span>
+            <strong id="weeklyRevenue">0 TL</strong>
+        </div>
 
-        <article class="stat-card">
-            <span>Kalan borç</span>
-            <strong id="statBorc">0 TL</strong>
-        </article>
+        <div class="stat-card">
+            <span>Doluluk Oranı</span>
+            <strong id="occupancy">%0</strong>
+        </div>
 
-        <article class="stat-card">
-            <span>Haftalık ciro</span>
-            <strong id="statHafta">0 TL</strong>
-        </article>
+        <div class="stat-card">
+            <span>Tahsil Edilen</span>
+            <strong id="collected">0 TL</strong>
+        </div>
 
-        <article class="stat-card">
-            <span>Doluluk oranı</span>
-            <strong id="statOran">%0</strong>
-        </article>
+        <div class="stat-card">
+            <span>Kalan Ödeme</span>
+            <strong id="remaining">0 TL</strong>
+        </div>
 
     </section>
 
-    <section class="controls">
+    <!-- REZERVASYON FORMU -->
+    <section class="card">
 
-        <div class="date-box">
-            <label for="tarihSec">Tarih</label>
-            <input type="date" id="tarihSec">
+        <h2 id="formTitle">➕ Yeni Rezervasyon</h2>
 
-            <button class="btn-ghost" id="bugunBtn">
+        <form id="reservationForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="customerName">Müşteri Adı</label>
+                    <input type="text" id="customerName"
+                        placeholder="Ad Soyad" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Telefon</label>
+                    <input type="tel" id="phone"
+                        placeholder="05xx xxx xx xx" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="date">Tarih</label>
+                    <input type="date" id="date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="pitch">Halı Saha</label>
+                    <select id="pitch" required>
+                        <option value="1">1. Saha</option>
+                        <option value="2">2. Saha</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="time">Saat</label>
+                    <select id="time" required>
+                        <option value="">Saat seçiniz</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Rezervasyon Ücreti</label>
+                    <input type="number" id="price"
+                        min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="deposit">Alınan Kapora / Ödeme</label>
+                    <input type="number" id="deposit"
+                        min="0" value="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentStatus">Ödeme Durumu</label>
+                    <select id="paymentStatus">
+                        <option value="unpaid">Ödenmedi</option>
+                        <option value="partial">Kısmi Ödendi</option>
+                        <option value="paid">Ödendi</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-group">
+                <label for="note">Not</label>
+                <textarea id="note" rows="3"
+                    placeholder="Rezervasyon notu (isteğe bağlı)">
+                </textarea>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary"
+                    id="saveButton">
+                    Rezervasyonu Kaydet
+                </button>
+
+                <button type="button" class="btn btn-secondary"
+                    id="cancelEdit" hidden>
+                    Düzenlemeyi İptal Et
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <!-- GÜNLÜK TAKVİM -->
+    <section class="card">
+
+        <h2>📅 Günlük Saha Takvimi</h2>
+
+        <div class="toolbar">
+
+            <input type="date" id="calendarDate">
+
+            <button type="button" id="todayButton"
+                class="btn btn-secondary">
                 Bugün
             </button>
 
-            <span id="fiyatBilgi" class="badge"></span>
         </div>
 
-        <div class="filter-box">
-            <input
-                type="search"
-                id="arama"
-                placeholder="Takım veya telefon ara..."
-            >
+        <div class="table-wrapper">
 
-            <select id="odemeFiltre">
-                <option value="hepsi">Tüm ödemeler</option>
-                <option value="odenmedi">Ödenmedi</option>
-                <option value="kapora">Kapora alındı</option>
-                <option value="odendi">Ödendi</option>
-            </select>
-        </div>
-
-        <span id="dolulukOzet" class="ozet-badge"></span>
-
-        <div class="legend">
-            <span><i class="dot bos"></i> Boş</span>
-            <span><i class="dot dolu"></i> Dolu</span>
-        </div>
-
-    </section>
-
-    <div class="workspace">
-
-        <!-- TAKVİM -->
-        <section class="table-wrapper">
             <table>
                 <thead>
                     <tr>
                         <th>Saat</th>
-                        <th>Saha 1</th>
-                        <th>Saha 2</th>
+                        <th>1. Saha</th>
+                        <th>2. Saha</th>
                     </tr>
                 </thead>
-                <tbody id="dolulukTablosu"></tbody>
+
+                <tbody id="calendarBody"></tbody>
             </table>
-        </section>
 
-        <!-- REZERVASYON FORMU -->
-        <aside class="form-card">
+        </div>
 
-            <h3 id="formBaslik">Rezervasyon Oluştur</h3>
+    </section>
 
-            <form id="rezervasyonForm">
+    <!-- REZERVASYON LİSTESİ -->
+    <section class="card">
 
-                <div class="form-group">
-                    <label for="formTarih">Tarih</label>
-                    <input type="date" id="formTarih" required>
-                </div>
+        <h2>📋 Rezervasyonlar</h2>
 
-                <div class="form-row">
+        <div class="toolbar">
 
-                    <div class="form-group">
-                        <label for="formSaat">Saat Dilimi</label>
-                        <select id="formSaat" required>
-                            <option value="17:00">17:00 – 18:00</option>
-                            <option value="18:00">18:00 – 19:00</option>
-                            <option value="19:00">19:00 – 20:00</option>
-                            <option value="20:00">20:00 – 21:00</option>
-                            <option value="21:00">21:00 – 22:00</option>
-                            <option value="22:00">22:00 – 23:00</option>
-                            <option value="23:00">23:00 – 00:00</option>
-                            <option value="00:00">00:00 – 01:00</option>
-                        </select>
-                    </div>
+            <input type="search" id="search"
+                placeholder="İsim veya telefon ara...">
 
-                    <div class="form-group">
-                        <label for="formSaha">Saha</label>
-                        <select id="formSaha" required>
-                            <option value="1">Saha 1</option>
-                            <option value="2">Saha 2</option>
-                        </select>
-                    </div>
+            <select id="filterPayment">
+                <option value="all">Tüm Ödemeler</option>
+                <option value="unpaid">Ödenmedi</option>
+                <option value="partial">Kısmi Ödendi</option>
+                <option value="paid">Ödendi</option>
+            </select>
 
-                </div>
+        </div>
 
-                <div class="form-group">
-                    <label for="formTakim">Takım Adı</label>
-                    <input
-                        type="text"
-                        id="formTakim"
-                        placeholder="Örn: Kampüs FC"
-                        required
-                    >
-                </div>
+        <div class="table-wrapper">
 
-                <div class="form-group">
-                    <label for="formTelefon">Telefon</label>
-                    <input
-                        type="tel"
-                        id="formTelefon"
-                        placeholder="0532 111 22 33"
-                        required
-                    >
-                </div>
+            <table>
 
-                <div class="form-group">
-                    <label for="formOdeme">Alınan Ödeme (TL)</label>
-                    <input
-                        type="number"
-                        id="formOdeme"
-                        min="0"
-                        step="0.01"
-                        value="0"
-                        required
-                    >
-                </div>
+                <thead>
+                    <tr>
+                        <th>Müşteri</th>
+                        <th>Telefon</th>
+                        <th>Tarih</th>
+                        <th>Saha</th>
+                        <th>Saat</th>
+                        <th>Ücret</th>
+                        <th>Ödenen</th>
+                        <th>Durum</th>
+                        <th>Not</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
 
-                <div class="odeme-ozet">
-                    <span id="formUcret">Ücret: 1.800 TL</span>
-                    <span id="formKalan">Kalan: 1.800 TL</span>
-                </div>
+                <tbody id="reservationList"></tbody>
 
-                <div class="form-footer">
-                    <button
-                        type="button"
-                        id="duzenlemeVazgec"
-                        class="btn-ghost gizli"
-                    >
-                        Vazgeç
-                    </button>
+            </table>
 
-                    <button
-                        type="submit"
-                        id="kaydetBtn"
-                        class="btn-primary"
-                    >
-                        Kaydet
-                    </button>
-                </div>
+        </div>
 
-                <div
-                    id="formMesaj"
-                    class="form-mesaj gizli"
-                    role="alert"
-                ></div>
+    </section>
 
-            </form>
-        </aside>
-
-    </div>
 </main>
 
+<footer>
+    ⚽ Osmangazi Halı Saha Yönetim Sistemi
+</footer>
+
 <script src="script.js"></script>
+
 </body>
 </html>

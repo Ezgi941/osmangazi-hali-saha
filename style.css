@@ -121,7 +121,7 @@ body {
 .card,
 .stat-card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid #2e8b57;
     border-radius: 14px;
     box-shadow: var(--shadow);
     color: var(--text);

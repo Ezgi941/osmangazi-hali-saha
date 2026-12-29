@@ -491,3 +491,45 @@ html { scroll-behavior: smooth; }
     border-radius: 12px;
     border: 1px solid #ddd;
 }
+/* SAHALAR BÖLÜMÜ */
+.sahalar {
+    margin: 35px 0;
+}
+
+.sahalar h2 {
+    margin-bottom: 10px;
+}
+
+.saha-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.saha-card {
+    overflow: hidden;
+    border-radius: 16px;
+}
+
+.saha-card img {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    display: block;
+}
+
+.saha-card h3 {
+    margin: 12px 0;
+}
+
+/* TELEFON UYUMLULUĞU */
+@media (max-width: 600px) {
+    .saha-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .saha-card img {
+        height: 220px;
+    }
+}

@@ -532,3 +532,23 @@ html { scroll-behavior: smooth; }
 .info-card {
     border: 2px solid #2e8b57;
 }
+.contact-section {
+    background: var(--surface);
+    border: 2px solid #2e8b57;
+    border-radius: 14px;
+    padding: 22px;
+    margin-top: 22px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+    color: var(--text);
+}
+
+.contact-section h2 {
+    color: var(--primary);
+    margin-bottom: 16px;
+}
+
+.contact-section p {
+    margin-bottom: 10px;
+    line-height: 1.6;
+}

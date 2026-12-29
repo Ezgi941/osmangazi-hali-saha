@@ -528,3 +528,7 @@ html { scroll-behavior: smooth; }
         height: 220px;
     }
 }
+/* Bilgilendirme kartları - yeşil çerçeve */
+.info-card {
+    border: 2px solid #2e8b57;
+}

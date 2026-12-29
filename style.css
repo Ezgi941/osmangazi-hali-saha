@@ -230,15 +230,9 @@ button {
 }
 
 #themeToggle {
-    background: #ffffff;
-    color: #14532d;
-    border: 1px solid #d1fae5;
-}
-
-html.dark-theme #themeToggle {
-    background: #293b30;
-    color: #ffffff;
-    border-color: #617767;
+    background: var(--primary);
+    color: white;
+    border: 1px solid var(--primary);
 }
 
 .btn-primary {
@@ -256,9 +250,10 @@ html.dark-theme #themeToggle {
     border: 1px solid var(--border);
 }
 
-.btn-danger {
-    background: var(--danger-bg);
-    color: var(--danger);
+.btn-secondary {
+    background: var(--primary);
+    color: white;
+    border: 1px solid var(--primary);
 }
 
 .btn-edit {

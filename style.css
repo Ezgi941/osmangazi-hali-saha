@@ -452,3 +452,42 @@ footer {
     }
 
 }
+html { scroll-behavior: smooth; }
+
+.hero {
+    background: linear-gradient(120deg, #2e7d32, #12391f);
+    color: #fff;
+    padding: 40px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+.hero h2 { font-size: 2.2rem; max-width: 560px; margin: 16px 0; }
+.hero p { margin-bottom: 20px; }
+.hero-badge {
+    background: rgba(255,255,255,0.15);
+    padding: 8px 14px;
+    border-radius: 20px;
+}
+.hero-btn {
+    display: inline-block;
+    background: #43a047;
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+    margin-right: 12px;
+}
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.info-card {
+    background: #fff;
+    color: #222;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+}

@@ -16,24 +16,27 @@
 
 <body>
 
-<header class="header">
+ <header class="header">
     <div>
         <h1>⚽ Osmangazi Halı Saha</h1>
         <p>Rezervasyon Yönetim Sistemi</p>
     </div>
 
-    <button id="themeToggle" type="button">
-        🌙 Koyu Tema
-    </button>
+    <div class="button-group">
+        <button type="button" class="btn btn-secondary" onclick="sayfaAc('anaSayfa')">Ana Sayfa</button>
+        <button type="button" class="btn btn-primary" onclick="sayfaAc('randevu')">Randevu Al</button>
+        <button id="themeToggle" type="button">🌙 Koyu Tema</button>
+    </div>
 </header>
 
 <main class="container">
+    <div id="anaSayfa">
     <!-- BİLGİLENDİRME -->
 <section class="hero">
     <span class="hero-badge">Kenan Bey İşletmesi · Çakışmasız Randevu</span>
     <h2>İki sahalı tesiste saatlik rezervasyonu tek ekrandan yönetin.</h2>
-    <p>Takımınızı toplayın, bizi telefonla arayın, size uygun saati ve sahayı birlikte ayarlayalım. Yerinizi ayırtın, keyifle oynayın!</p>
-    <a href="#takvim" class="hero-btn">Randevu Al</a>
+    <p>Takımınızı toplayın, yerinizi ayırtın, keyifle oynayın!</p>
+   <button type="button" class="hero-btn" onclick="sayfaAc('randevu')">Randevu Al</button>
     <span>Hafta içi 1.800 TL · Hafta sonu 2.200 TL</span>
 </section>
 
@@ -51,7 +54,8 @@
         <p>Günün boş ve dolu saatleri tek tabloda.</p>
     </div>
 </section>
-
+      </div>
+      <div id="randevu" hidden>
     <!-- İSTATİSTİKLER -->
     <section class="stats-grid">
 
@@ -228,7 +232,7 @@
         </div>
 
     </section>
-
+ </div> 
 </main>
 
 <footer>
@@ -236,6 +240,13 @@
 </footer>
 
 <script src="script.js"></script>
+    <script>
+function sayfaAc(ad) {
+    document.getElementById("anaSayfa").hidden = (ad !== "anaSayfa");
+    document.getElementById("randevu").hidden = (ad !== "randevu");
+    window.scrollTo(0, 0);
+}
+</script>
 
 </body>
 </html>
